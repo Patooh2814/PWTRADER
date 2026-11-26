@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enjoy Trade</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0e1420;color:#e6edf3}
+header{padding:12px 16px;background:#151d2e;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:20px;margin:0;color:#2ee6a6}h2{font-size:15px;margin:0 0 8px;color:#8fb3ff}
+main{padding:12px;display:grid;gap:12px;max-width:900px;margin:auto}
+.card{background:#151d2e;border-radius:10px;padding:12px}
+input,select,button,a.btn{display:block;text-align:center;text-decoration:none;padding:10px;border-radius:8px;border:1px solid #2a3550;background:#0e1420;color:#e6edf3;font-size:14px;margin:3px 0;width:100%}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button,a.btn{cursor:pointer;background:#2ee6a6;color:#04201a;font-weight:700;border:0}
+button.red{background:#ff5c6c;color:#fff}button.gray{background:#2a3550;color:#e6edf3}
+#log{height:150px;overflow:auto;font:12px monospace;white-space:pre-wrap}
+canvas{width:100%;height:280px;background:#0e1420;border-radius:8px}
+#tv{height:420px}.tabs{display:flex;gap:8px}.tabs button{width:auto;flex:1}
+.badge{padding:3px 8px;border-radius:6px;font-size:12px}
+.demo{background:#1d5c45}.real{background:#8a2531}.gray{background:#2a3550}small{color:#8b98b0}
+</style></head><body>
+<header><h1>Enjoy Trade</h1><div><span id="acct" class="badge gray">Not connected</span> <b id="bal"></b></div></header>
+<main>
+<div class="card"><h2>1. Connect to Deriv</h2>
+<div class="row"><input id="appid" placeholder="App ID (from developers.deriv.com)"><input id="token" type="password" placeholder="Personal access token (PAT)"></div>
+<select id="acc"><option value="">Account (auto-picks demo)</option></select>
+<button id="connect">Connect trading account</button>
+<div class="row"><a class="btn" href="https://developers.deriv.com" target="_blank">Get App ID + token</a>
+<a class="btn" href="https://app.deriv.com/cashier/deposit" target="_blank">Deposit funds</a></div>
+<small>Charts work without login. To trade, register a PAT app at developers.deriv.com, create a token with the trade scope, and paste both here. Deposits are handled on Deriv's own cashier page.</small></div>
+<div class="card"><h2>2. Chart</h2>
+<div class="row"><select id="symbol">
+<option value="R_100">Volatility 100</option><option value="R_75">Volatility 75</option>
+<option value="R_50">Volatility 50</option><option value="R_25">Volatility 25</option><option value="R_10">Volatility 10</option>
+<option value="1HZ100V">Volatility 100 (1s)</option></select>
+<input id="tvsym" value="FX:EURUSD" placeholder="TradingView symbol"></div>
+<div class="tabs"><button class="gray" id="tabD">Deriv ticks</button><button class="gray" id="tabT">TradingView</button></div>
+<canvas id="cv"></canvas><div id="tv" style="display:none"></div>
+<small>TradingView may not list Deriv synthetic indices. Use the Deriv tab for those.</small></div>
+<div class="card"><h2>3. Manual trade</h2>
+<div class="row"><input id="stake" type="number" value="1" min="0.35" step="0.01"><input id="dur" type="number" value="5" min="1"></div>
+<small>Stake (USD), duration (ticks)</small>
+<div class="row"><button id="rise">RISE</button><button class="red" id="fall">FALL</button></div></div>
+<div class="card"><h2>4. Auto bot (SMA 5/20 cross)</h2>
+<div class="row"><input id="maxloss" type="number" value="5"><input id="maxtr" type="number" value="10"></div>
+<small>Stop after total loss (USD) / max trades. Auto bot runs on demo accounts only.</small>
+<button id="auto" class="gray">Start auto bot</button>
+<div>Trades: <b id="nt">0</b> | P/L: <b id="pl">0.00</b></div></div>
+<div class="card"><h2>Log</h2><div id="log"></div></div>
+<small>Trading carries risk of loss. This is not financial advice. Test on a demo account first.</small>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const API='https://api.derivws.com',PUB='wss://api.derivws.com/trading/v1/options/ws/public';
+let pws,tws,virtual=true,authed=false,ticks=[],auto=false,nt=0,pl=0,pending=null,cooldown=0;
+['appid','token'].forEach(k=>{const v=localStorage.getItem('et_'+k);if(v)$(k).value=v;});
+const log=m=>{$('log').textContent=new Date().toLocaleTimeString()+' '+m+'\n'+$('log').textContent};
+const sendP=o=>pws&&pws.readyState===1&&pws.send(JSON.stringify(o));
+const sendT=o=>tws&&tws.readyState===1&&tws.send(JSON.stringify(o));
+function pubConnect(){
+ pws=new WebSocket(PUB);
+ pws.onopen=()=>{log('Chart feed connected');sub();};
+ pws.onclose=()=>{log('Chart feed closed, retrying');setTimeout(pubConnect,3000);};
+ pws.onerror=()=>log('Chart feed error (Deriv tab). Use the TradingView tab.');
+ pws.onmessage=e=>{const d=JSON.parse(e.data);
+  if(d.error){log('Feed: '+(d.error.message||JSON.stringify(d.error)));return;}
+  if(d.msg_type==='tick'){ticks.push(d.tick.quote);if(ticks.length>300)ticks.shift();draw();strategy();}};
+}
+function sub(){ticks=[];sendP({forget_all:'ticks'});sendP({ticks:$('symbol').value,subscribe:1});draw();}
+async function api(path,method){
+ const h={'Authorization':'Bearer '+$('token').value.trim(),'Deriv-App-ID':$('appid').value.trim()};
+ const r=await fetch(API+path,{method:method||'GET',headers:h});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error('HTTP '+r.status+' '+JSON.stringify(j.errors||j.error||j));
+ return j;
+}
+$('connect').onclick=async()=>{
+ try{
+  if(!$('appid').value.trim()||!$('token').value.trim()){log('Enter App ID and token first');return;}
+  localStorage.setItem('et_appid',$('appid').value.trim());localStorage.setItem('et_token',$('token').value.trim());
+  let id=$('acc').value;
+  if(!id){
+   const j=await api('/trading/v1/options/accounts');
+   const list=j.data||[];if(!list.length){log('No accounts returned');return;}
+   $('acc').innerHTML='';
+   list.forEach(a=>{const o=document.createElement('option');o.value=a.account_id||a.id;o.textContent=(a.account_type||'')+' '+(a.account_id||a.id);$('acc').appendChild(o);});
+   const d=list.find(a=>a.account_type==='demo')||list[0];id=d.account_id||d.id;$('acc').value=id;
+  }
+  const j2=await api('/trading/v1/options/accounts/'+encodeURIComponent(id)+'/otp','POST');
+  const url=j2.data.url;virtual=url.indexOf('/ws/demo')>-1;
+  if(tws)tws.close();
+  tws=new WebSocket(url);
+  tws.onopen=()=>{authed=true;log('Trading connected');
+   $('acct').textContent=(virtual?'DEMO ':'REAL ')+id;$('acct').className='badge '+(virtual?'demo':'real');
+   sendT({balance:1,subscribe:1});};
+  tws.onclose=()=>{authed=false;log('Trading disconnected');};
+  tws.onerror=()=>log('Trading connection error');
+  tws.onmessage=e=>handle(JSON.parse(e.data));
+ }catch(err){log('Connect failed: '+err.message);}
+};
+function handle(d){
+ if(d.error){log('Error: '+d.error.message);pending=null;return;}
+ if(d.msg_type==='balance')$('bal').textContent=d.balance.balance+' '+d.balance.currency;
+ if(d.msg_type==='proposal'&&pending){const id=d.proposal.id;sendT({buy:id,price:pending.stake});log('Buying '+d.proposal.longcode);pending=null;}
+ if(d.msg_type==='buy'){nt++;$('nt').textContent=nt;log('Bought contract '+d.buy.contract_id);sendT({proposal_open_contract:1,contract_id:d.buy.contract_id,subscribe:1});}
+ if(d.msg_type==='proposal_open_contract'){const c=d.proposal_open_contract;
+  if(c.is_sold&&!c._done){c._done=1;pl+=c.profit;$('pl').textContent=pl.toFixed(2);log('Result '+(c.profit>=0?'WIN ':'LOSS ')+c.profit);
+   if(d.subscription)sendT({forget:d.subscription.id});
+   if(auto&&(pl<=-$('maxloss').value||nt>=$('maxtr').value)){stopAuto('Limit reached');}}}
+}
+function trade(type){
+ if(!authed){log('Connect trading account first');return;}
+ if(pending){return;}
+ const stake=+$('stake').value;
+ if(!virtual&&!auto&&!confirm('REAL account: trade '+stake+' USD '+type+'?'))return;
+ pending={stake};
+ sendT({proposal:1,amount:stake,basis:'stake',contract_type:type==='RISE'?'CALL':'PUT',currency:'USD',duration:+$('dur').value,duration_unit:'t',underlying_symbol:$('symbol').value});
+}
+$('rise').onclick=()=>trade('RISE');$('fall').onclick=()=>trade('FALL');
+const sma=(a,n)=>a.slice(-n).reduce((x,y)=>x+y,0)/n;
+function strategy(){
+ if(!auto||ticks.length<21)return;
+ if(cooldown>0){cooldown--;return;}
+ const prev=ticks.slice(0,-1),f=sma(ticks,5),s=sma(ticks,20),pf=sma(prev,5),ps=sma(prev,20);
+ if(pf<=ps&&f>s){trade('RISE');cooldown=15;}
+ else if(pf>=ps&&f<s){trade('FALL');cooldown=15;}
+}
+function stopAuto(m){auto=false;$('auto').textContent='Start auto bot';log('Auto bot stopped. '+(m||''));}
+$('auto').onclick=()=>{
+ if(auto){stopAuto();return;}
+ if(!authed){log('Connect first');return;}
+ if(!virtual){log('Auto bot is blocked on real accounts. Use a demo account.');return;}
+ auto=true;nt=0;pl=0;$('nt').textContent=0;$('pl').textContent='0.00';$('auto').textContent='Stop auto bot';log('Auto bot started');
+};
+$('symbol').onchange=sub;
+function draw(){
+ const c=$('cv'),x=c.getContext('2d');c.width=c.clientWidth*2;c.height=c.clientHeight*2;
+ if(ticks.length<2){x.fillStyle='#8b98b0';x.font='28px sans-serif';x.fillText('Waiting for ticks... see Log',10,50);return;}
+ const mn=Math.min(...ticks),mx=Math.max(...ticks),r=(mx-mn)||1;
+ x.strokeStyle='#2ee6a6';x.lineWidth=3;x.beginPath();
+ ticks.forEach((v,i)=>{const px=i/(ticks.length-1)*c.width,py=c.height-20-(v-mn)/r*(c.height-40);i?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();
+ x.fillStyle='#e6edf3';x.font='24px sans-serif';x.fillText(ticks[ticks.length-1],10,28);
+}
+function tv(){
+ const box=$('tv');box.innerHTML='';
+ const w=document.createElement('div');w.className='tradingview-widget-container';w.style.height='100%';
+ const i=document.createElement('div');i.className='tradingview-widget-container__widget';i.style.height='100%';w.appendChild(i);
+ const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;
+ sc.innerHTML=JSON.stringify({autosize:true,symbol:$('tvsym').value,interval:'5',theme:'dark',style:'1',locale:'en',allow_symbol_change:true,hide_side_toolbar:true,support_host:'https://www.tradingview.com'});
+ w.appendChild(sc);box.appendChild(w);
+}
+$('tabD').onclick=()=>{$('cv').style.display='block';$('tv').style.display='none';draw();};
+$('tabT').onclick=()=>{$('cv').style.display='none';$('tv').style.display='block';tv();};
+$('tvsym').onchange=()=>{$('cv').style.display='none';$('tv').style.display='block';tv();};
+pubConnect();
+$('cv').style.display='none';$('tv').style.display='block';tv();
+</script></body></html>
