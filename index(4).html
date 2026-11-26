@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070b14">
+<title>Enjoy Trade</title>
+<style>
+:root{--bg:#070b14;--card:#10172a;--line:#1f2a44;--tx:#e8eefc;--mut:#7f8cab;--g:#22e3a0;--r:#ff5470;--b:#5b8cff;--y:#ffc857}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1200px 500px at 50% -10%,#14234a 0,#070b14 60%);color:var(--tx);padding-bottom:84px;min-height:100vh}
+header{position:sticky;top:0;z-index:5;background:rgba(7,11,20,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:800;font-size:19px;letter-spacing:.3px}.logo span{color:var(--g)}
+.acc{text-align:right;font-size:12px;color:var(--mut)}.acc b{display:block;font-size:16px;color:var(--tx)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--r);margin-right:5px}.dot.on{background:var(--g)}
+main{max-width:760px;margin:auto;padding:12px}
+section{display:none;gap:12px}section.on{display:grid}
+.card{background:linear-gradient(180deg,#131c34,#0f1629);border:1px solid var(--line);border-radius:16px;padding:14px}
+h2{margin:0 0 10px;font-size:15px;color:#a9bcff;font-weight:700}
+label{font-size:11px;color:var(--mut);display:block;margin:6px 0 2px}
+input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#0a1020;color:var(--tx);font-size:14px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button,a.btn{display:block;text-align:center;text-decoration:none;border:0;border-radius:10px;padding:12px;font-weight:700;font-size:14px;cursor:pointer;background:var(--g);color:#032016;width:100%;margin-top:6px}
+button.r{background:var(--r);color:#fff}button.b{background:var(--b);color:#fff}button.s{background:#1b2542;color:var(--tx)}button.y{background:var(--y);color:#251a00}
+.seg{display:flex;gap:6px;margin-bottom:8px}.seg button{margin:0;padding:9px;background:#1b2542;color:var(--mut)}.seg button.on{background:var(--b);color:#fff}
+canvas{width:100%;height:240px;background:#0a1020;border-radius:12px;display:block}
+#tv{height:420px;border-radius:12px;overflow:hidden}
+.digits{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:6px}
+.digits button{padding:10px 0;margin:0;background:#1b2542;color:var(--tx)}.digits button.on{background:var(--b)}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kpi div{background:#0a1020;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.kpi small{display:block;color:var(--mut);font-size:11px}.kpi b{font-size:17px}
+.up{color:var(--g)}.dn{color:var(--r)}small,.mut{color:var(--mut)}small{font-size:12px}
+.bars{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;align-items:end;height:110px}
+.bars div{background:var(--b);border-radius:5px 5px 0 0;position:relative;min-height:2px}.bars div.hot{background:var(--g)}.bars div.cold{background:var(--r)}
+.bars span{position:absolute;top:-15px;left:0;right:0;text-align:center;font-size:10px;color:var(--mut)}
+.lbl{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;text-align:center;font-size:11px;color:var(--mut);margin-top:3px}
+.item{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}.item:last-child{border:0}
+.item small{display:block}.tag{padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700}.tag.w{background:#0d3d2e;color:var(--g)}.tag.l{background:#451625;color:var(--r)}
+#sig{border-left:4px solid var(--b)}
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(10,15,28,.95);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding:6px 4px 10px;z-index:6}
+nav button{background:none;color:var(--mut);margin:0;padding:6px 0;font-size:10px;font-weight:600}nav button i{display:block;font-style:normal;font-size:19px}nav button.on{color:var(--g)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#1b2542;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;transition:.3s;z-index:9;max-width:90%}#toast.on{opacity:1}
+#log{height:120px;overflow:auto;font:11px monospace;white-space:pre-wrap;color:var(--mut)}
+.warn{font-size:11px;color:var(--y);margin-top:8px}
+</style></head><body>
+<header><div class="logo">Enjoy<span>Trade</span></div><div class="acc"><span class="dot" id="dot"></span><span id="acct">Not connected</span><b id="bal">-</b></div></header>
+<main>
+<section id="v-trade" class="on">
+<div class="card"><h2>Live market</h2>
+<div class="row"><select id="symbol"><option value="R_100">Volatility 100</option><option value="R_75">Volatility 75</option><option value="R_50">Volatility 50</option><option value="R_25">Volatility 25</option><option value="R_10">Volatility 10</option><option value="1HZ100V">Vol 100 (1s)</option><option value="1HZ75V">Vol 75 (1s)</option><option value="1HZ50V">Vol 50 (1s)</option><option value="1HZ25V">Vol 25 (1s)</option><option value="1HZ10V">Vol 10 (1s)</option></select><input id="tvsym" value="FX:EURUSD" placeholder="TradingView symbol"></div>
+<div class="seg" style="margin-top:8px"><button id="tabD" class="on">Deriv ticks</button><button id="tabT">TradingView</button></div>
+<canvas id="cv"></canvas><div id="tv" style="display:none"></div>
+<div class="kpi" style="margin-top:8px"><div><small>Price</small><b id="px">-</b></div><div><small>Last digit</small><b id="ld">-</b></div><div><small>Ticks</small><b id="tc">0</b></div></div></div>
+<div class="card"><h2>Place a trade</h2>
+<label>Trade type</label><select id="ttype"><option value="rf">Rise / Fall</option><option value="eo">Even / Odd</option><option value="md">Matches / Differs</option><option value="ou">Over / Under</option></select>
+<div id="dg" style="display:none"><label>Digit prediction</label><div class="digits" id="digits"></div></div>
+<div class="row"><div><label>Stake</label><input id="stake" type="number" value="1" min="0.35" step="0.01"></div><div><label>Duration (ticks)</label><input id="dur" type="number" value="5" min="1" max="10"></div></div>
+<div class="row"><button id="b1"></button><button id="b2" class="r"></button></div></div>
+<div class="card"><h2>Connect account</h2>
+<div class="row"><input id="appid" placeholder="App ID"><input id="token" type="password" placeholder="Token (PAT)"></div>
+<select id="acc" style="margin-top:8px"><option value="">Auto-pick demo account</option></select>
+<button id="connect" class="b">Connect trading account</button>
+<small>Get an App ID and token at developers.deriv.com (trade + read scopes). Saved on this phone only.</small></div>
+</section>
+
+<section id="v-ai">
+<div class="card" id="sig"><h2>AI market analysis</h2><div id="sigtxt" class="mut">Collecting ticks...</div><button id="aiuse" class="s">Trade this suggestion</button></div>
+<div class="card"><h2>Indicators</h2><div class="kpi"><div><small>Trend</small><b id="a-tr">-</b></div><div><small>RSI 14</small><b id="a-rsi">-</b></div><div><small>Volatility</small><b id="a-vol">-</b></div></div>
+<div class="kpi" style="margin-top:8px"><div><small>Even %</small><b id="a-ev">-</b></div><div><small>Odd %</small><b id="a-od">-</b></div><div><small>Over 4 %</small><b id="a-ov">-</b></div></div></div>
+<div class="card"><h2>Last digit frequency (last 200)</h2><div class="bars" id="bars"></div><div class="lbl" id="lbls"></div></div>
+<div class="warn">Statistical analysis only. Volatility indices are random, so no signal is a guarantee of profit.</div>
+</section>
+
+<section id="v-bot">
+<div class="card"><h2>Auto bot</h2>
+<label>Strategy</label><select id="strat"><option value="ai">AI signal follower</option><option value="trend">Trend (SMA 5/20) Rise/Fall</option><option value="eo">Even/Odd by bias</option><option value="differs">Digits Differs (coldest digit)</option><option value="matches">Digits Matches (hottest digit)</option><option value="ou">Over/Under by bias</option></select>
+<div class="row"><div><label>Stake</label><input id="bstake" type="number" value="1" step="0.01"></div><div><label>Duration (ticks)</label><input id="bdur" type="number" value="5"></div></div>
+<div class="row"><div><label>Take profit</label><input id="btp" type="number" value="5"></div><div><label>Stop loss</label><input id="bsl" type="number" value="5"></div></div>
+<div class="row"><div><label>Max trades</label><input id="bmax" type="number" value="20"></div><div><label>Stake x after loss (1 = off)</label><input id="bmul" type="number" value="1" step="0.1" min="1"></div></div>
+<button id="bgo">Start bot</button>
+<div class="kpi" style="margin-top:10px"><div><small>Bot trades</small><b id="bt">0</b></div><div><small>Bot P/L</small><b id="bp">0.00</b></div><div><small>Status</small><b id="bs">Off</b></div></div>
+<div class="warn">Bot runs on demo accounts only. A stake multiplier raises risk quickly.</div></div>
+<div class="card"><h2>Log</h2><div id="log"></div></div>
+</section>
+
+<section id="v-hist">
+<div class="card"><h2>Trade history</h2><div class="seg"><button id="hl" class="on">This app</button><button id="hs">Account (Deriv)</button></div><div id="hlist" class="mut">No trades yet.</div><button id="hclr" class="s">Clear app history</button></div>
+</section>
+
+<section id="v-wal">
+<div class="card"><h2>Wallet</h2><div class="kpi"><div><small>Balance</small><b id="w-bal">-</b></div><div><small>Deposits</small><b id="w-dep" class="up">-</b></div><div><small>Withdrawals</small><b id="w-wd" class="dn">-</b></div></div>
+<div class="row"><a class="btn" target="_blank" href="https://app.deriv.com/cashier/deposit">Deposit</a><a class="btn b" target="_blank" href="https://app.deriv.com/cashier/withdrawal" style="background:var(--b);color:#fff">Withdraw</a></div>
+<button id="wload" class="s">Load transactions</button>
+<div class="seg" style="margin-top:8px"><button data-f="all" class="on">All</button><button data-f="deposit">Deposits</button><button data-f="withdrawal">Withdrawals</button></div>
+<div id="wlist" class="mut">Connect and tap Load transactions.</div>
+<small>Demo accounts have virtual money and no real deposits or withdrawals. Payments are done on Deriv's cashier.</small></div>
+</section>
+
+<section id="v-pnl">
+<div class="card"><h2>Profit and loss</h2>
+<div class="kpi"><div><small>Net P/L</small><b id="p-net">0.00</b></div><div><small>Win rate</small><b id="p-wr">0%</b></div><div><small>Trades</small><b id="p-n">0</b></div></div>
+<div class="kpi" style="margin-top:8px"><div><small>Wins</small><b id="p-w" class="up">0</b></div><div><small>Losses</small><b id="p-l" class="dn">0</b></div><div><small>ROI</small><b id="p-roi">0%</b></div></div>
+<canvas id="eq" style="margin-top:10px;height:160px"></canvas></div>
+<div class="card"><h2>Profit calculator</h2>
+<div class="row3"><div><label>Stake</label><input id="c-s" type="number" value="1"></div><div><label>Payout % on win</label><input id="c-p" type="number" value="95"></div><div><label>Win rate %</label><input id="c-w" type="number" value="52"></div></div>
+<div class="row"><div><label>Number of trades</label><input id="c-n" type="number" value="100"></div><div><label>Target profit</label><input id="c-t" type="number" value="50"></div></div>
+<button id="c-go" class="b">Calculate</button><div id="c-out" class="mut" style="margin-top:8px"></div></div>
+</section>
+</main>
+<nav id="nav"><button data-v="trade" class="on"><i>&#128200;</i>Trade</button><button data-v="ai"><i>&#129302;</i>AI</button><button data-v="bot"><i>&#9881;</i>Bot</button><button data-v="hist"><i>&#128337;</i>History</button><button data-v="wal"><i>&#128179;</i>Wallet</button><button data-v="pnl"><i>&#128202;</i>P&amp;L</button></nav>
+<div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id),Q=s=>document.querySelectorAll(s);
+const API='https://api.derivws.com',PUB='wss://api.derivws.com/trading/v1/options/ws/public';
+const TYPES={rf:{o:[['CALL','Rise'],['PUT','Fall']],d:0},eo:{o:[['DIGITEVEN','Even'],['DIGITODD','Odd']],d:0},md:{o:[['DIGITMATCH','Matches'],['DIGITDIFF','Differs']],d:1},ou:{o:[['DIGITOVER','Over'],['DIGITUNDER','Under']],d:1}};
+let pws,tws,virtual=true,authed=false,cur='USD',ticks=[],digs=[],pip=2,rid=1,pend={},cm={},done={},barrier=4,hmode='l',wf='all',wtx=[],srv=[],lastSig=null;
+let hist=JSON.parse(localStorage.getItem('et_hist')||'[]');
+const bot={on:false,n:0,pl:0,open:0,cool:0,stake:1};
+const log=m=>{$('log').textContent=new Date().toLocaleTimeString()+' '+m+'\n'+$('log').textContent};
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2600)};
+const f2=n=>(+n).toFixed(2),cls=n=>n>=0?'up':'dn';
+const sendP=o=>pws&&pws.readyState===1&&pws.send(JSON.stringify(o)),sendT=o=>tws&&tws.readyState===1&&tws.send(JSON.stringify(o));
+['appid','token'].forEach(k=>{const v=localStorage.getItem('et_'+k);if(v)$(k).value=v});
+for(let i=0;i<10;i++){const b=document.createElement('button');b.textContent=i;b.onclick=()=>{barrier=i;Q('#digits button').forEach((x,j)=>x.classList.toggle('on',j==i))};if(i==4)b.className='on';$('digits').appendChild(b)}
+$('lbls').innerHTML=[...Array(10).keys()].map(i=>'<span>'+i+'</span>').join('');
+function setType(){const t=TYPES[$('ttype').value];$('dg').style.display=t.d?'block':'none';$('b1').textContent=t.o[0][1];$('b2').textContent=t.o[1][1]}
+$('ttype').onchange=setType;setType();
+Q('#nav button').forEach(b=>b.onclick=()=>{Q('#nav button').forEach(x=>x.classList.toggle('on',x==b));Q('section').forEach(s=>s.classList.toggle('on',s.id=='v-'+b.dataset.v));if(b.dataset.v=='ai')runAI();if(b.dataset.v=='hist')rHist();if(b.dataset.v=='pnl')rPnl();if(b.dataset.v=='wal')$('w-bal').textContent=$('bal').textContent;window.scrollTo(0,0)});
+function pubConnect(){pws=new WebSocket(PUB);
+ pws.onopen=()=>{$('dot').classList.add('on');sub()};
+ pws.onclose=()=>{$('dot').classList.remove('on');setTimeout(pubConnect,3000)};
+ pws.onerror=()=>log('Chart feed error');
+ pws.onmessage=e=>{const d=JSON.parse(e.data);if(d.error){log('Feed: '+(d.error.message||JSON.stringify(d.error)));return}
+  if(d.msg_type=='history'&&d.history){pip=d.pip_size||pip;const p=d.history.prices.map(Number);ticks=p.concat(ticks).slice(-500);digs=ticks.map(dg);draw();return}
+  if(d.msg_type=='tick'){pip=d.tick.pip_size||pip;const q=+d.tick.quote;ticks.push(q);digs.push(dg(q));if(ticks.length>500){ticks.shift();digs.shift()}
+   $('px').textContent=q.toFixed(pip);$('ld').textContent=digs[digs.length-1];$('tc').textContent=ticks.length;draw();botTick();if($('v-ai').classList.contains('on')&&ticks.length%3==0)runAI()}}}
+const dg=q=>+(+q).toFixed(pip).slice(-1);
+function sub(){ticks=[];digs=[];sendP({forget_all:'ticks'});sendP({ticks_history:$('symbol').value,count:500,end:'latest',style:'ticks'});sendP({ticks:$('symbol').value,subscribe:1});draw()}
+$('symbol').onchange=sub;
+async function api(p,m){const r=await fetch(API+p,{method:m||'GET',headers:{'Authorization':'Bearer '+$('token').value.trim(),'Deriv-App-ID':$('appid').value.trim()}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error('HTTP '+r.status+' '+JSON.stringify(j.errors||j.error||j));return j}
+$('connect').onclick=async()=>{try{if(!$('appid').value.trim()||!$('token').value.trim()){toast('Enter App ID and token');return}
+ localStorage.setItem('et_appid',$('appid').value.trim());localStorage.setItem('et_token',$('token').value.trim());
+ let id=$('acc').value;if(!id){const j=await api('/trading/v1/options/accounts'),l=j.data||[];if(!l.length){toast('No accounts found');return}
+  $('acc').innerHTML='';l.forEach(a=>{const o=document.createElement('option');o.value=a.account_id||a.id;o.textContent=(a.account_type||'')+' '+(a.account_id||a.id);$('acc').appendChild(o)});
+  const d=l.find(a=>a.account_type=='demo')||l[0];id=d.account_id||d.id;$('acc').value=id}
+ const j2=await api('/trading/v1/options/accounts/'+encodeURIComponent(id)+'/otp','POST'),url=j2.data.url;virtual=url.indexOf('/ws/demo')>-1;
+ if(tws)tws.close();tws=new WebSocket(url);
+ tws.onopen=()=>{authed=true;$('acct').textContent=(virtual?'DEMO ':'REAL ')+id;toast('Connected');sendT({balance:1,subscribe:1})};
+ tws.onclose=()=>{authed=false;toast('Trading disconnected')};tws.onerror=()=>log('Trading connection error');
+ tws.onmessage=e=>handle(JSON.parse(e.data))}catch(err){log('Connect failed: '+err.message);toast('Connect failed. See Bot log')}};
+function place(ct,o){if(!authed){toast('Connect your account first');return false}
+ const id=rid++,needB=/MATCH|DIFF|OVER|UNDER/.test(ct);pend[id]={ct,o};
+ const q={proposal:1,amount:+o.stake,basis:'stake',contract_type:ct,currency:cur,duration:+o.dur,duration_unit:'t',underlying_symbol:$('symbol').value,req_id:id};
+ if(needB)q.barrier=String(o.barrier);sendT(q);return true}
+function manual(i){const t=TYPES[$('ttype').value];if(!virtual&&!confirm('REAL account. Trade '+$('stake').value+' '+cur+' on '+t.o[i][1]+'?'))return;
+ place(t.o[i][0],{stake:$('stake').value,dur:$('dur').value,barrier:barrier,src:'manual'})}
+$('b1').onclick=()=>manual(0);$('b2').onclick=()=>manual(1);
+function handle(d){const rq=d.req_id;
+ if(d.error){log('Error: '+d.error.message);toast(d.error.message);if(rq&&pend[rq]){if(pend[rq].o.src=='bot')bot.open=Math.max(0,bot.open-1);delete pend[rq]}return}
+ if(d.msg_type=='balance'){cur=d.balance.currency||cur;$('bal').textContent=f2(d.balance.balance)+' '+cur;$('w-bal').textContent=$('bal').textContent}
+ if(d.msg_type=='proposal'&&pend[rq]){const p=pend[rq];delete pend[rq];const bid=++rid;pend[bid]=p;sendT({buy:d.proposal.id,price:+p.o.stake,req_id:bid})}
+ if(d.msg_type=='buy'&&pend[rq]){const p=pend[rq];delete pend[rq];const c=d.buy.contract_id;cm[c]={ct:p.ct,o:p.o,stake:+p.o.stake,sym:$('symbol').value,t:Date.now()};toast('Trade placed');log('Bought '+p.ct+' #'+c);sendT({proposal_open_contract:1,contract_id:c,subscribe:1})}
+ if(d.msg_type=='proposal_open_contract'){const c=d.proposal_open_contract,m=cm[c.contract_id];
+  if(m&&!done[c.contract_id]&&(c.is_sold||c.status=='won'||c.status=='lost')){done[c.contract_id]=1;const pr=+c.profit;
+   hist.unshift({t:m.t,sym:m.sym,ct:m.ct,b:m.o.barrier,stake:m.stake,pl:pr,src:m.o.src});hist=hist.slice(0,300);localStorage.setItem('et_hist',JSON.stringify(hist));
+   toast((pr>=0?'WIN +':'LOSS ')+f2(pr));log((pr>=0?'WIN ':'LOSS ')+f2(pr)+' '+m.ct);if(d.subscription)sendT({forget:d.subscription.id});
+   if(m.o.src=='bot'){bot.open=Math.max(0,bot.open-1);bot.n++;bot.pl+=pr;bot.stake=pr<0?bot.stake*Math.max(1,+$('bmul').value):+$('bstake').value;botUI();
+    if(bot.pl>=+$('btp').value)botStop('Take profit hit');else if(bot.pl<=-Math.abs(+$('bsl').value))botStop('Stop loss hit');else if(bot.n>=+$('bmax').value)botStop('Max trades reached')}
+   rHist();rPnl()}}
+ if(d.msg_type=='statement'){wtx=(d.statement&&d.statement.transactions)||[];rWal()}
+ if(d.msg_type=='profit_table'){srv=(d.profit_table&&d.profit_table.transactions)||[];rHist();rPnl()}}
+const sma=(a,n)=>{const s=a.slice(-n);return s.reduce((x,y)=>x+y,0)/s.length};
+function rsi(a,n=14){if(a.length<n+1)return null;let g=0,l=0;for(let i=a.length-n;i<a.length;i++){const d=a[i]-a[i-1];d>0?g+=d:l-=d}return l==0?100:100-100/(1+g/l)}
+function analyse(){if(ticks.length<30)return null;const w=digs.slice(-200),n=w.length,c=Array(10).fill(0);w.forEach(x=>c[x]++);
+ const ev=w.filter(x=>x%2==0).length/n*100,ov=w.filter(x=>x>4).length/n*100,t=ticks.slice(-100),r=[];for(let i=1;i<t.length;i++)r.push(t[i]-t[i-1]);
+ const sd=Math.sqrt(r.reduce((a,b)=>a+b*b,0)/r.length),s5=sma(ticks,5),s20=sma(ticks,20),tr=(s5-s20)/(sd||1),R=rsi(ticks);
+ const hot=c.indexOf(Math.max(...c)),cold=c.indexOf(Math.min(...c));
+ const cands=[{k:'trend',e:Math.abs(tr)*18,ct:tr>0?'CALL':'PUT',lab:tr>0?'Rise':'Fall',why:'SMA5 '+(tr>0?'above':'below')+' SMA20, RSI '+(R?R.toFixed(0):'-')},
+  {k:'eo',e:Math.abs(ev-50)*3,ct:ev>=50?'DIGITEVEN':'DIGITODD',lab:ev>=50?'Even':'Odd',why:'Even '+ev.toFixed(0)+'% vs Odd '+(100-ev).toFixed(0)+'%'},
+  {k:'ou',e:Math.abs(ov-50)*3,ct:ov>=50?'DIGITOVER':'DIGITUNDER',b:ov>=50?4:5,lab:ov>=50?'Over 4':'Under 5',why:'Digits above 4: '+ov.toFixed(0)+'%'}];
+ cands.sort((a,b)=>b.e-a.e);const top=cands[0];top.conf=Math.min(90,Math.round(35+top.e));
+ return{c,ev,ov,sd,tr,R,hot,cold,top,n}}
+function runAI(){const a=analyse();if(!a){$('sigtxt').textContent='Collecting ticks... ('+ticks.length+'/30)';return}lastSig=a;
+ $('a-tr').innerHTML='<span class="'+(a.tr>0.1?'up':a.tr<-0.1?'dn':'')+'">'+(a.tr>0.1?'Up':a.tr<-0.1?'Down':'Flat')+'</span>';
+ $('a-rsi').textContent=a.R?a.R.toFixed(0):'-';$('a-vol').textContent=a.sd.toFixed(3);
+ $('a-ev').textContent=a.ev.toFixed(0)+'%';$('a-od').textContent=(100-a.ev).toFixed(0)+'%';$('a-ov').textContent=a.ov.toFixed(0)+'%';
+ const mx=Math.max(...a.c);$('bars').innerHTML=a.c.map((v,i)=>'<div class="'+(i==a.hot?'hot':i==a.cold?'cold':'')+'" style="height:'+(v/mx*100)+'%"><span>'+(v/a.n*100).toFixed(0)+'%</span></div>').join('');
+ const t=a.top;$('sigtxt').innerHTML='<b style="font-size:20px" class="up">'+t.lab+'</b> &nbsp; Signal strength <b>'+t.conf+'%</b><br><span class="mut">'+t.why+'. Hottest digit '+a.hot+', coldest '+a.cold+'.</span>'}
+$('aiuse').onclick=()=>{if(!lastSig)return;const t=lastSig.top;if(!virtual&&!confirm('REAL account. Place this trade?'))return;place(t.ct,{stake:$('stake').value,dur:$('dur').value,barrier:t.b||4,src:'manual'})};
+function pick(s,a){if(s=='ai'){const t=a.top;return{ct:t.ct,b:t.b}}
+ if(s=='trend')return{ct:a.tr>0?'CALL':'PUT'};if(s=='eo')return{ct:a.ev>=50?'DIGITEVEN':'DIGITODD'};
+ if(s=='differs')return{ct:'DIGITDIFF',b:a.cold};if(s=='matches')return{ct:'DIGITMATCH',b:a.hot};
+ if(s=='ou')return a.ov>=50?{ct:'DIGITOVER',b:4}:{ct:'DIGITUNDER',b:5}}
+function botTick(){if(!bot.on||bot.open>0)return;if(++bot.cool<4)return;const a=analyse();if(!a)return;if(!authed)return;const p=pick($('strat').value,a);if(!p)return;bot.cool=0;bot.open++;
+ if(!place(p.ct,{stake:bot.stake,dur:$('bdur').value,barrier:p.b,src:'bot'}))bot.open--}
+function botUI(){$('bt').textContent=bot.n;$('bp').textContent=f2(bot.pl);$('bp').className=cls(bot.pl);$('bs').textContent=bot.on?'Running':'Off';$('bgo').textContent=bot.on?'Stop bot':'Start bot';$('bgo').className=bot.on?'r':''}
+function botStop(m){bot.on=false;botUI();log('Bot stopped: '+(m||'manual'));toast('Bot stopped: '+(m||'manual'))}
+$('bgo').onclick=()=>{if(bot.on){botStop();return}if(!authed){toast('Connect account first');return}if(!virtual){toast('Bot is demo only');return}
+ bot.on=true;bot.n=0;bot.pl=0;bot.open=0;bot.cool=0;bot.stake=+$('bstake').value;botUI();log('Bot started: '+$('strat').value)};
+const nm={CALL:'Rise',PUT:'Fall',DIGITEVEN:'Even',DIGITODD:'Odd',DIGITMATCH:'Matches',DIGITDIFF:'Differs',DIGITOVER:'Over',DIGITUNDER:'Under'};
+function rHist(){let h;if(hmode=='l')h=hist.map(x=>({t:x.t,a:(nm[x.ct]||x.ct)+(/MATCH|DIFF|OVER|UNDER/.test(x.ct)?' '+x.b:''),s:x.sym+' '+(x.src=='bot'?'(bot)':''),stake:x.stake,pl:x.pl}));
+ else h=srv.map(x=>({t:(x.sell_time||x.purchase_time)*1000,a:(x.shortcode||x.contract_type||'Contract').toString().slice(0,26),s:'#'+x.contract_id,stake:+x.buy_price,pl:x.sell_price-x.buy_price}));
+ $('hlist').innerHTML=h.length?h.map(x=>'<div class="item"><div>'+x.a+'<small>'+x.s+' '+new Date(x.t).toLocaleString()+'</small></div><div style="text-align:right"><span class="tag '+(x.pl>=0?'w':'l')+'">'+(x.pl>=0?'WIN':'LOSS')+'</span><div class="'+cls(x.pl)+'">'+(x.pl>=0?'+':'')+f2(x.pl)+'</div><small>stake '+f2(x.stake)+'</small></div></div>').join(''):'No trades yet.'}
+$('hl').onclick=()=>{hmode='l';$('hl').classList.add('on');$('hs').classList.remove('on');rHist()};
+$('hs').onclick=()=>{hmode='s';$('hs').classList.add('on');$('hl').classList.remove('on');if(!authed)toast('Connect first');sendT({profit_table:1,description:1,limit:50,sort:'DESC'});rHist()};
+$('hclr').onclick=()=>{if(confirm('Clear app history?')){hist=[];localStorage.setItem('et_hist','[]');rHist();rPnl()}};
+function rWal(){let dep=0,wd=0;wtx.forEach(x=>{const a=(x.action_type||'').toLowerCase();if(a=='deposit')dep+=+x.amount;if(a=='withdrawal')wd+=Math.abs(+x.amount)});
+ $('w-dep').textContent=f2(dep);$('w-wd').textContent=f2(wd);const l=wtx.filter(x=>wf=='all'||(x.action_type||'').toLowerCase()==wf);
+ $('wlist').innerHTML=l.length?l.map(x=>'<div class="item"><div>'+(x.action_type||'')+'<small>'+(x.transaction_time?new Date(x.transaction_time*1000).toLocaleString():'')+'</small></div><div style="text-align:right" class="'+cls(+x.amount)+'">'+(+x.amount>=0?'+':'')+f2(x.amount)+'<small>bal '+f2(x.balance_after||0)+'</small></div></div>').join(''):'No transactions.'}
+$('wload').onclick=()=>{if(!authed){toast('Connect first');return}sendT({statement:1,description:1,limit:50})};
+Q('[data-f]').forEach(b=>b.onclick=()=>{wf=b.dataset.f;Q('[data-f]').forEach(x=>x.classList.toggle('on',x==b));rWal()});
+function rPnl(){const h=hist.slice().reverse(),n=h.length,w=h.filter(x=>x.pl>0).length,net=h.reduce((a,b)=>a+b.pl,0),st=h.reduce((a,b)=>a+b.stake,0);
+ $('p-net').textContent=f2(net);$('p-net').className=cls(net);$('p-n').textContent=n;$('p-w').textContent=w;$('p-l').textContent=n-w;$('p-wr').textContent=(n?w/n*100:0).toFixed(0)+'%';$('p-roi').textContent=(st?net/st*100:0).toFixed(1)+'%';
+ const c=$('eq'),x=c.getContext('2d');c.width=c.clientWidth*2;c.height=c.clientHeight*2;if(n<2){x.fillStyle='#7f8cab';x.font='26px sans-serif';x.fillText('Equity curve appears after 2 trades',10,50);return}
+ let s=0;const e=h.map(v=>s+=v.pl),mn=Math.min(0,...e),mx=Math.max(0,...e),r=(mx-mn)||1,Y=v=>c.height-12-(v-mn)/r*(c.height-24);
+ x.strokeStyle='#2a3558';x.beginPath();x.moveTo(0,Y(0));x.lineTo(c.width,Y(0));x.stroke();x.strokeStyle=net>=0?'#22e3a0':'#ff5470';x.lineWidth=3;x.beginPath();e.forEach((v,i)=>{const X=i/(e.length-1)*c.width;i?x.lineTo(X,Y(v)):x.moveTo(X,Y(v))});x.stroke()}
+$('c-go').onclick=()=>{const s=+$('c-s').value,p=+$('c-p').value/100,w=+$('c-w').value/100,n=+$('c-n').value,t=+$('c-t').value,ev=w*s*p-(1-w)*s,be=1/(1+p)*100;
+ $('c-out').innerHTML='Profit per win: <b class="up">+'+f2(s*p)+'</b> | Loss per trade: <b class="dn">-'+f2(s)+'</b><br>Expected per trade: <b class="'+cls(ev)+'">'+f2(ev)+'</b><br>Expected after '+n+' trades: <b class="'+cls(ev*n)+'">'+f2(ev*n)+'</b><br>Break-even win rate: <b>'+be.toFixed(1)+'%</b><br>Wins needed for target (no losses): <b>'+Math.ceil(t/(s*p))+'</b><br>'+(ev<0?'<span class="dn">At this win rate you lose money over time.</span>':'<span class="up">Positive expectation, but results vary a lot.</span>')};
+function draw(){const c=$('cv'),x=c.getContext('2d');c.width=c.clientWidth*2;c.height=c.clientHeight*2;
+ if(ticks.length<2){x.fillStyle='#7f8cab';x.font='28px sans-serif';x.fillText('Waiting for ticks...',10,50);return}
+ const t=ticks.slice(-150),mn=Math.min(...t),mx=Math.max(...t),r=(mx-mn)||1,Y=v=>c.height-24-(v-mn)/r*(c.height-48);
+ const g=x.createLinearGradient(0,0,0,c.height);g.addColorStop(0,'rgba(34,227,160,.35)');g.addColorStop(1,'rgba(34,227,160,0)');
+ x.beginPath();t.forEach((v,i)=>{const X=i/(t.length-1)*c.width;i?x.lineTo(X,Y(v)):x.moveTo(X,Y(v))});x.strokeStyle='#22e3a0';x.lineWidth=3;x.stroke();x.lineTo(c.width,c.height);x.lineTo(0,c.height);x.fillStyle=g;x.fill()}
+function tv(){const b=$('tv');b.innerHTML='';const w=document.createElement('div');w.className='tradingview-widget-container';w.style.height='100%';const i=document.createElement('div');i.className='tradingview-widget-container__widget';i.style.height='100%';w.appendChild(i);
+ const s=document.createElement('script');s.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';s.async=true;
+ s.innerHTML=JSON.stringify({autosize:true,symbol:$('tvsym').value,interval:'5',theme:'dark',style:'1',locale:'en',allow_symbol_change:true,hide_side_toolbar:true,support_host:'https://www.tradingview.com'});w.appendChild(s);b.appendChild(w)}
+function showTV(on){$('cv').style.display=on?'none':'block';$('tv').style.display=on?'block':'none';$('tabT').classList.toggle('on',on);$('tabD').classList.toggle('on',!on);if(on)tv();else draw()}
+$('tabD').onclick=()=>showTV(false);$('tabT').onclick=()=>showTV(true);$('tvsym').onchange=()=>showTV(true);
+pubConnect();botUI();rPnl();
+</script></body></html>
