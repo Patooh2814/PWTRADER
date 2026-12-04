@@ -1,0 +1,190 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DerivAI Trader — AI trading for Deriv with M-Pesa cashier</title><style>:root{--bg:#0d1220;--card:#121a2b;--line:#26304a;--txt:#e8ecf5;--mut:#9aa5bd;--lime:#a6e22e;--cyan:#22d3ee;--red:#f87171}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,Segoe UI,Roboto,sans-serif;line-height:1.5}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line);position:relative;background:var(--bg)}
+.logo{font-weight:700;font-size:1.3rem;color:var(--txt);text-decoration:none}
+nav{display:flex;gap:18px;align-items:center}nav a{color:var(--txt);text-decoration:none}nav a.act{color:var(--lime)}
+.btn{background:var(--cyan);color:#06222a;padding:10px 18px;border-radius:8px;font-weight:600;border:0;cursor:pointer;text-decoration:none;display:inline-block;font-size:1rem}
+.btn.lime{background:var(--lime);color:#18220a}.btn.ghost{background:none;color:var(--txt);border:1px solid var(--line)}.btn.red{background:var(--red);color:#2a0a0a}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+#menu{display:none;position:absolute;right:20px;top:60px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 0;z-index:9}
+#menu a{display:block;padding:12px 30px;color:var(--txt);text-decoration:none}
+.burger{background:none;border:0;color:var(--txt);font-size:1.6rem;cursor:pointer}
+@media(min-width:900px){.burger{display:none}}@media(max-width:899px){nav .links{display:none}}
+main{max-width:1000px;margin:auto;padding:30px 20px}
+.eyebrow{color:var(--cyan);letter-spacing:.2em;font-family:monospace;font-size:.85rem}
+h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.05;margin:.3em 0}h1 span{color:var(--lime)}h2{margin:.2em 0 .6em}
+.lead{color:var(--mut);font-size:1.1rem;max-width:660px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}
+.pills{display:flex;gap:10px;flex-wrap:wrap}.pills span{background:#18223a;color:var(--lime);padding:8px 16px;border-radius:20px;font-weight:600;font-size:.9rem}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:22px;padding:18px}
+.bar{display:flex;justify-content:space-between;font-family:monospace;font-size:.75rem;color:var(--mut);margin-bottom:14px}
+.on{background:#10301c;color:#4ade80;padding:3px 10px;border-radius:6px}.off{background:#2a1515;color:var(--red);padding:3px 10px;border-radius:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.box{background:#0f1626;border:1px solid var(--line);border-radius:10px;padding:14px}
+.box small{color:var(--mut);font-family:monospace;font-size:.7rem;display:block}.big{font-size:1.9rem;font-weight:700}.up{color:var(--lime)}.dn{color:var(--red)}
+select,input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0f1626;color:var(--txt);margin:6px 0 12px;font-size:1rem}
+input[type=checkbox]{width:auto;margin-right:8px}label{font-size:.85rem;color:var(--mut)}
+.log{font-family:monospace;font-size:.8rem;color:var(--mut);max-height:220px;overflow:auto;margin-top:12px}
+canvas{width:100%;height:200px;background:#0f1626;border:1px solid var(--line);border-radius:10px}
+.digits{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:10px}
+.digits div{background:#0f1626;border:1px solid var(--line);border-radius:8px;text-align:center;padding:6px 0;font-family:monospace;font-size:.8rem}
+.digits b{display:block;font-size:1.1rem}.warn{color:#fbbf24;font-size:.85rem}
+footer{text-align:center;color:var(--mut);padding:30px;font-size:.8rem}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left;font-size:.9rem}
+
+section.page{display:none}section.page.show{display:block}
+</style></head><body>
+<header><a class="logo" href="#home">DerivAI Trader</a><nav><span class="links" id="links" style="display:flex;gap:18px"></span><a class="btn" href="#login">Sign up</a><button class="burger" onclick="const m=$('menu');m.style.display=m.style.display=='block'?'none':'block'">&#9776;</button></nav><div id="menu"></div></header>
+<main>
+<section class="page" id="p-home"><div class="eyebrow">AI TRADING TERMINAL</div>
+<h1>Read every tick. Trade with a <span>pilot.</span></h1>
+<p class="lead">DerivAI Trader connects to your Deriv account and analyses Match Differ and Rise Fall in real time. You can let it trade automatically within your limits or place every trade yourself. You can also top up and cash out with M-Pesa without leaving the app.</p>
+<div class="cta"><a class="btn lime" href="#login">Create account &rarr;</a><a class="btn ghost" href="#how">See how it works</a></div>
+<div class="pills"><span>Deriv API token connection</span><span>Manual + AI Auto modes</span><span>M-Pesa cashier</span></div>
+<div class="panel"><div class="bar"><span>Live &middot; R_100</span><span class="off" id="h_st">CONNECTING</span></div>
+<div class="grid"><div class="box"><small>LATEST TICK</small><div class="big" id="h_px">&mdash;</div></div><div class="box"><small>AI SIGNAL</small><div class="big" id="h_sg">&mdash;</div></div></div><canvas id="h_cv" style="margin-top:14px"></canvas></div>
+<h2 id="how" style="margin-top:40px">How it works</h2><div class="grid">
+<div class="panel"><b>1. Connect</b><p class="lead">Create a Deriv API token (Read + Trade) and paste it on the Trade page.</p></div>
+<div class="panel"><b>2. Analyse</b><p class="lead">Live ticks feed digit-frequency and momentum analysis.</p></div>
+<div class="panel"><b>3. Trade</b><p class="lead">Place trades yourself or enable AI Auto inside your risk limits.</p></div>
+<div class="panel"><b>4. Cashier</b><p class="lead">Top up and cash out with M-Pesa.</p></div></div></section>
+
+<section class="page" id="p-trade"><div class="eyebrow">CONTRACTS</div><h2>Trade</h2>
+<div class="panel"><div class="bar"><span id="t_acct">Not connected</span><span class="off" id="t_mode">MANUAL</span></div>
+<div class="grid"><div class="box"><small>BALANCE</small><div class="big" id="t_bal">&mdash;</div></div><div class="box"><small>TODAY'S P&amp;L</small><div class="big" id="t_pnl">+0.00</div></div><div class="box"><small>LAST TICK</small><div class="big" id="t_px">&mdash;</div></div></div>
+<label style="display:block;margin-top:14px">Deriv API token (kept in this tab only; Read + Trade scopes only)</label>
+<input id="t_tok" type="password" placeholder="Paste API token"><button class="btn" id="t_conn">Connect account</button> <button class="btn ghost" id="t_disc">Disconnect</button>
+<p class="warn">Use a Deriv demo account (VRTC...) first.</p></div>
+<div class="panel"><canvas id="t_cv"></canvas><div class="grid" style="margin-top:14px"><div><label>Market</label><select id="t_mkt"><option value="R_10">Volatility 10 Index</option><option value="R_25">Volatility 25 Index</option><option value="R_50">Volatility 50 Index</option><option value="R_75">Volatility 75 Index</option><option value="R_100" selected>Volatility 100 Index</option><option value="1HZ10V">Volatility 10 (1s)</option><option value="1HZ100V">Volatility 100 (1s)</option></select>
+<label>Contract</label><select id="t_ct"><option value="CALL">Rise</option><option value="PUT">Fall</option><option value="DIGITMATCH">Matches</option><option value="DIGITDIFF">Differs</option></select>
+<label>Barrier digit (Matches/Differs)</label><input id="t_bar" type="number" min="0" max="9" value="5"></div>
+<div><label>Stake (USD)</label><input id="t_stake" type="number" value="1" min="0.35" step="0.01"><label>Duration (ticks)</label><input id="t_dur" type="number" value="5" min="1" max="10"><label><input type="checkbox" id="t_auto"> AI Auto mode (obeys risk limits)</label></div></div>
+<button class="btn lime" id="t_buy">Place trade</button><div class="log" id="t_log"></div></div></section>
+
+<section class="page" id="p-analysis"><div class="eyebrow">AI ANALYSIS</div><h2>Live tick analysis</h2><p class="lead">Last-digit frequency for Matches/Differs and short vs long moving-average momentum for Rise/Fall over the last 200 ticks.</p>
+<div class="panel"><label>Market</label><select id="a_mkt"><option value="R_10">Volatility 10</option><option value="R_25">Volatility 25</option><option value="R_50">Volatility 50</option><option value="R_100" selected>Volatility 100</option><option value="1HZ100V">Volatility 100 (1s)</option></select>
+<div class="grid"><div class="box"><small>TICKS ANALYSED</small><div class="big" id="a_n">0</div></div><div class="box"><small>MOMENTUM SIGNAL</small><div class="big" id="a_sg">&mdash;</div></div><div class="box"><small>HOT / COLD DIGIT</small><div class="big" id="a_hc">&mdash;</div></div></div>
+<canvas id="a_cv" style="margin-top:14px"></canvas><div class="digits" id="a_dg"></div>
+<p class="warn">Tick data is random by design. These indicators describe recent history and do not predict the next tick.</p></div></section>
+
+<section class="page" id="p-risk"><div class="eyebrow">RISK CONTROLS</div><h2>Your limits</h2><p class="lead">Every manual and AI trade is checked against these limits first.</p>
+<div class="panel"><div class="grid"><div><label>Daily loss limit (USD)</label><input id="r_l" type="number"></div><div><label>Daily profit target (USD)</label><input id="r_p" type="number"></div><div><label>Max stake per trade (USD)</label><input id="r_s" type="number"></div><div><label>Max trades per session</label><input id="r_t" type="number"></div></div>
+<button class="btn lime" id="r_save">Save limits</button> <span id="r_ok" class="up"></span></div></section>
+
+<section class="page" id="p-cashier"><div class="eyebrow">M-PESA CASHIER</div><h2>Top up and cash out</h2>
+<p class="warn" id="c_note"></p>
+<div class="grid"><div class="panel"><h3>Top up (STK Push)</h3><label>M-Pesa phone</label><input id="c_ph" placeholder="0712345678"><label>Amount (KES)</label><input id="c_am" type="number" value="500" min="1"><button class="btn lime" id="c_top">Send M-Pesa prompt</button><p id="c_ts" class="warn"></p></div>
+<div class="panel"><h3>Cash out (B2C)</h3><label>M-Pesa phone</label><input id="c_ph2"><label>Amount (KES)</label><input id="c_am2" type="number" value="500"><button class="btn ghost" id="c_out">Request cash out</button><p id="c_os" class="warn"></p></div></div>
+<div class="panel"><h3>Transactions</h3><table><thead><tr><th>Time</th><th>Type</th><th>KES</th><th>Status</th></tr></thead><tbody id="c_tb"></tbody></table></div></section>
+
+<section class="page" id="p-login"><div class="eyebrow">ACCOUNT</div><h2 id="l_ttl">Log in</h2>
+<div class="panel" style="max-width:420px"><label>Email</label><input id="l_em" type="email"><label>Password (min 8 chars)</label><input id="l_pw" type="password">
+<button class="btn" id="l_go">Log in</button> <button class="btn ghost" id="l_sw"></button><p id="l_msg" class="warn"></p><button class="btn ghost" id="l_lo" style="display:none">Log out</button></div></section>
+</main>
+<footer>Trading involves risk and you can lose your entire stake. Not financial advice. &copy; DerivAI Trader</footer>
+<script>
+// ===== CONFIG: edit these two lines =====
+const CFG={DERIV_WS:"wss://ws.derivws.com/websockets/v3?app_id=1089", // replace 1089 with your own app_id from api.deriv.com
+ API_BASE:"" // your deployed backend URL (needed for login + M-Pesa). Leave empty to run trading-only.
+};
+const $=id=>document.getElementById(id);
+const Store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
+const Risk={get(){return Store.get("risk",{lossLimit:20,profitTarget:30,maxStake:5,maxTrades:50,auto:false})},set(v){Store.set("risk",v)}};
+const Session={user:()=>Store.get("user",null),token:()=>sessionStorage.getItem("deriv_token"),setToken:t=>sessionStorage.setItem("deriv_token",t),clear:()=>{sessionStorage.removeItem("deriv_token")}};
+
+class DerivWS{
+  constructor(){this.h={};this.pending={};this.id=1;this.subs={};this.open()}
+  open(){this.ws=new WebSocket(CFG.DERIV_WS);
+    this.ws.onopen=()=>{this.ready=true;this.emit("open");this.ping=setInterval(()=>this.send({ping:1}),30000);(this.queue||[]).forEach(m=>this.ws.send(m));this.queue=[]};
+    this.ws.onmessage=e=>{const d=JSON.parse(e.data);const p=this.pending[d.req_id];if(p&&!d.subscription){delete this.pending[d.req_id];d.error?p.rej(d.error):p.res(d)}
+      if(d.error&&!p)this.emit("error",d.error);if(d.msg_type)this.emit(d.msg_type,d)};
+    this.ws.onclose=()=>{this.ready=false;clearInterval(this.ping);this.emit("close");setTimeout(()=>{this.open();Object.values(this.subs).forEach(r=>this.send(r))},3000)}}
+  on(t,f){(this.h[t]=this.h[t]||[]).push(f);return this}
+  emit(t,d){(this.h[t]||[]).forEach(f=>f(d))}
+  send(o){const m=JSON.stringify(o);this.ready?this.ws.send(m):(this.queue=this.queue||[]).push(m)}
+  req(o){return new Promise((res,rej)=>{o.req_id=this.id++;this.pending[o.req_id]={res,rej};this.send(o);setTimeout(()=>{if(this.pending[o.req_id]){delete this.pending[o.req_id];rej({message:"timeout"})}},15000)})}
+  subscribeTicks(sym){this.send({forget_all:"ticks"});const r={ticks:sym,subscribe:1};this.subs.ticks=r;this.send(r)}
+  async authorize(tok){const r=await this.req({authorize:tok});this.send({balance:1,subscribe:1});return r.authorize}
+}
+const lastDigit=(q,dp)=>{const s=Number(q).toFixed(dp);return +s[s.length-1]};
+
+class Analyzer{
+  constructor(n=200){this.n=n;this.q=[];this.d=[];this.dp=2}
+  push(tick){this.dp=tick.pip_size||this.dp;this.q.push(tick.quote);this.d.push(lastDigit(tick.quote,this.dp));if(this.q.length>this.n){this.q.shift();this.d.shift()}}
+  freq(){const f=Array(10).fill(0);this.d.forEach(x=>f[x]++);return f.map(x=>this.d.length?x/this.d.length*100:0)}
+  momentum(){const q=this.q;if(q.length<20)return{signal:"WAIT",score:0};
+    const ma=(a,n)=>a.slice(-n).reduce((x,y)=>x+y,0)/Math.min(n,a.length);const s=ma(q,5),l=ma(q,20);const diff=(s-l)/l*10000;
+    const ups=q.slice(-10).filter((v,i,a)=>i&&v>a[i-1]).length;const score=diff+(ups-4.5)*.3;
+    return{signal:Math.abs(score)<.15?"NEUTRAL":score>0?"RISE":"FALL",score}}
+  digits(){const f=this.freq();let hi=0,lo=0;f.forEach((v,i)=>{if(v>f[hi])hi=i;if(v<f[lo])lo=i});return{hot:hi,cold:lo,f}}
+}
+function drawChart(cv,pts){const c=cv.getContext("2d"),W=cv.width=cv.clientWidth*2,H=cv.height=cv.clientHeight*2;c.clearRect(0,0,W,H);if(pts.length<2)return;
+const mn=Math.min(...pts),mx=Math.max(...pts),r=(mx-mn)||1;c.strokeStyle="#22d3ee";c.lineWidth=3;c.beginPath();
+pts.forEach((v,i)=>{const x=i/(pts.length-1)*W,y=H-((v-mn)/r)*(H-30)-15;i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();
+c.fillStyle="#a6e22e";const y=H-((pts.at(-1)-mn)/r)*(H-30)-15;c.beginPath();c.arc(W-4,y,8,0,7);c.fill()}
+const fmt=n=>(n>=0?"+":"")+n.toFixed(2);
+
+const PAGES=[["Home","home"],["Trade","trade"],["AI analysis","analysis"],["Risk controls","risk"],["Cashier","cashier"],["Log in","login"]];
+let route="home";
+const D=new DerivWS(),A={q:null};let an=new Analyzer(),pts=[],curSym="R_100";
+function subTo(s){curSym=s;an=new Analyzer();pts=[];D.subscribeTicks(s)}
+D.on("open",()=>{$("h_st").textContent="LIVE";$("h_st").className="on";subTo(symFor())});
+D.on("close",()=>{$("h_st").textContent="OFFLINE";$("h_st").className="off"});
+const symFor=()=>route==="trade"?$("t_mkt").value:route==="analysis"?$("a_mkt").value:"R_100";
+function nav(){route=(location.hash.slice(1)||"home");if(!PAGES.some(p=>p[1]===route))route="home";
+ document.querySelectorAll(".page").forEach(p=>p.classList.toggle("show",p.id==="p-"+route));
+ const l=PAGES.map(([n,h])=>`<a href="#${h}" class="${h==route?"act":""}" onclick="$('menu').style.display='none'">${n}</a>`).join("");$("links").innerHTML=l;$("menu").innerHTML=l;
+ if(D.ready&&symFor()!==curSym)subTo(symFor());
+ if(route==="risk")loadRisk();if(route==="cashier")loadCashier();if(route==="login")paintLogin();scrollTo(0,0)}
+addEventListener("hashchange",nav);
+
+D.on("tick",m=>{const t=m.tick;if(t.symbol&&t.symbol!==curSym)return;an.push(t);pts.push(t.quote);if(pts.length>100)pts.shift();
+ if(route==="home"){$("h_px").textContent=t.quote;$("h_sg").textContent=an.momentum().signal;drawChart($("h_cv"),pts)}
+ if(route==="trade"){$("t_px").textContent=t.quote;drawChart($("t_cv"),pts);autoCheck()}
+ if(route==="analysis"){drawChart($("a_cv"),pts);$("a_n").textContent=an.d.length;$("a_sg").textContent=an.momentum().signal;const g=an.digits();$("a_hc").textContent=g.hot+" / "+g.cold;
+  $("a_dg").innerHTML=g.f.map((v,i)=>`<div style="${i==g.hot?"border-color:#a6e22e":i==g.cold?"border-color:#f87171":""}"><b>${i}</b>${v.toFixed(1)}%</div>`).join("")}});
+$("t_mkt").onchange=()=>subTo($("t_mkt").value);$("a_mkt").onchange=()=>subTo($("a_mkt").value);
+
+// ---- Trading ----
+let acct=null,pnl=0,trades=0,busy=false,lastAuto=0;
+const log=t=>$("t_log").insertAdjacentHTML("afterbegin",`<div>${new Date().toLocaleTimeString()} ${t}</div>`);
+D.on("balance",m=>{if(m.balance)$("t_bal").textContent=m.balance.balance.toFixed(2)+" "+m.balance.currency});
+$("t_conn").onclick=async()=>{try{const tk=$("t_tok").value.trim();acct=await D.authorize(tk);Session.setToken(tk);$("t_tok").value="";$("t_acct").textContent=acct.loginid+(acct.is_virtual?" (demo)":" (REAL MONEY)");log("Connected "+acct.loginid)}catch(e){log("Auth failed: "+(e.message||JSON.stringify(e)))}};
+$("t_disc").onclick=()=>{Session.clear();acct=null;$("t_acct").textContent="Not connected";$("t_bal").textContent="\u2014";D.send({forget_all:"balance"});log("Disconnected")};
+function limitsOk(stake){const r=Risk.get();if(stake>r.maxStake){log("Blocked: stake above max "+r.maxStake);return false}
+ if(pnl<=-r.lossLimit){log("Blocked: daily loss limit reached");return false}if(pnl>=r.profitTarget){log("Blocked: profit target reached");return false}
+ if(trades>=r.maxTrades){log("Blocked: max trades reached");return false}return true}
+async function place(type,barrier,why){if(!acct){log("Connect your account first");return}if(busy)return;const stake=+$("t_stake").value;if(!limitsOk(stake))return;busy=true;
+ try{const p={proposal:1,amount:stake,basis:"stake",contract_type:type,currency:acct.currency||"USD",duration:+$("t_dur").value,duration_unit:"t",symbol:$("t_mkt").value};
+ if(type.startsWith("DIGIT"))p.barrier=String(barrier);const pr=await D.req(p);const b=await D.req({buy:pr.proposal.id,price:pr.proposal.ask_price});trades++;
+ log(`${why} ${type} ${p.symbol} stake ${stake} (id ${b.buy.contract_id})`);D.send({proposal_open_contract:1,contract_id:b.buy.contract_id,subscribe:1})}
+ catch(e){log("Trade error: "+(e.message||JSON.stringify(e)));busy=false}}
+D.on("proposal_open_contract",m=>{const c=m.proposal_open_contract;if(c&&c.is_sold){pnl+=c.profit;$("t_pnl").textContent=fmt(pnl);$("t_pnl").className="big "+(pnl>=0?"up":"dn");log(`Closed ${c.contract_type}: ${fmt(c.profit)}`);busy=false;if(m.subscription)D.send({forget:m.subscription.id})}});
+$("t_buy").onclick=()=>place($("t_ct").value,$("t_bar").value,"Manual");
+$("t_auto").onchange=e=>{const r=Risk.get();r.auto=e.target.checked;Risk.set(r);$("t_mode").textContent=e.target.checked?"AI AUTO \u00b7 ON":"MANUAL";$("t_mode").className=e.target.checked?"on":"off"};
+function autoCheck(){if(!$("t_auto").checked||busy||!acct||Date.now()-lastAuto<8000)return;const ct=$("t_ct").value;
+ if(ct==="CALL"||ct==="PUT"){const s=an.momentum().signal;if(s==="RISE"||s==="FALL"){lastAuto=Date.now();place(s==="RISE"?"CALL":"PUT",0,"AI")}}
+ else if(an.d.length>=100){const g=an.digits();lastAuto=Date.now();place(ct,ct==="DIGITMATCH"?g.hot:g.cold,"AI")}}
+
+// ---- Risk ----
+function loadRisk(){const r=Risk.get();$("r_l").value=r.lossLimit;$("r_p").value=r.profitTarget;$("r_s").value=r.maxStake;$("r_t").value=r.maxTrades}
+$("r_save").onclick=()=>{Risk.set({...Risk.get(),lossLimit:+$("r_l").value,profitTarget:+$("r_p").value,maxStake:+$("r_s").value,maxTrades:+$("r_t").value});$("r_ok").textContent="Saved"};
+
+// ---- Backend (login + M-Pesa) ----
+const hdr=()=>({"Content-Type":"application/json",Authorization:"Bearer "+(Session.user()?.jwt||"")});
+async function api(p,body){if(!CFG.API_BASE)throw new Error("Backend not configured (set CFG.API_BASE)");
+ const r=await fetch(CFG.API_BASE+p,{method:body?"POST":"GET",headers:hdr(),body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||"Request failed");return j}
+async function loadCashier(){$("c_note").textContent=CFG.API_BASE?"":"Backend not configured: set CFG.API_BASE in index.html to enable M-Pesa.";
+ try{const j=await api("/api/transactions");$("c_tb").innerHTML=j.map(x=>`<tr><td>${new Date(x.created).toLocaleString()}</td><td>${x.type}</td><td>${x.amount}</td><td>${x.status}</td></tr>`).join("")}catch{}}
+$("c_top").onclick=async()=>{if(!Session.user()){$("c_ts").textContent="Log in first.";return}try{const j=await api("/api/mpesa/stkpush",{phone:$("c_ph").value,amount:+$("c_am").value});$("c_ts").textContent="Check your phone and enter your M-Pesa PIN...";poll(j.id)}catch(e){$("c_ts").textContent=e.message}};
+async function poll(id,n=0){try{const j=await api("/api/mpesa/status/"+id);if(j.status==="pending"&&n<30)return setTimeout(()=>poll(id,n+1),3000);$("c_ts").textContent="Status: "+j.status+(j.receipt?" ("+j.receipt+")":"");loadCashier()}catch(e){$("c_ts").textContent=e.message}}
+$("c_out").onclick=async()=>{if(!Session.user()){$("c_os").textContent="Log in first.";return}try{await api("/api/mpesa/cashout",{phone:$("c_ph2").value,amount:+$("c_am2").value});$("c_os").textContent="Request submitted.";loadCashier()}catch(e){$("c_os").textContent=e.message}};
+let lmode="login";
+function paintLogin(){$("l_ttl").textContent=lmode=="signup"?"Create account":"Log in";$("l_go").textContent=lmode=="signup"?"Sign up":"Log in";$("l_sw").textContent=lmode=="signup"?"Have an account? Log in":"Need an account? Sign up";
+ const u=Session.user();$("l_msg").textContent=u?"Logged in as "+u.email:"";$("l_lo").style.display=u?"inline-block":"none"}
+$("l_sw").onclick=()=>{lmode=lmode=="signup"?"login":"signup";paintLogin()};
+$("l_go").onclick=async()=>{try{if(!CFG.API_BASE)throw new Error("Backend not configured (set CFG.API_BASE)");const r=await fetch(CFG.API_BASE+"/api/auth/"+lmode,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("l_em").value,password:$("l_pw").value})});const j=await r.json();if(!r.ok)throw new Error(j.error);Store.set("user",{email:j.email,jwt:j.token});location.hash="#cashier"}catch(e){$("l_msg").textContent=e.message}};
+$("l_lo").onclick=()=>{localStorage.removeItem("user");Session.clear();paintLogin()};
+nav();
+</script></body></html>
